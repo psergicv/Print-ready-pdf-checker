@@ -1,0 +1,145 @@
+ADVANCED CONFIGURATION GUIDE
+============================
+
+For users who want to customize the PDF Preflight Checker settings.
+
+MODIFYING THE DPI THRESHOLD
+----------------------------
+
+By default, the tool flags images below 300 DPI as low-resolution.
+To change this threshold:
+
+1. Open pdf_preflight.py in a text editor (e.g., Notepad)
+2. Find line 20 (approximately):
+   
+   self.dpi_threshold = 300  # Configurable DPI threshold
+
+3. Change the number 300 to your desired threshold:
+   
+   Examples:
+   - For magazine quality: self.dpi_threshold = 350
+   - For newspaper quality: self.dpi_threshold = 200
+   - For large format posters: self.dpi_threshold = 150
+
+4. Save the file
+5. The change will take effect the next time you run the tool
+
+FUTURE CUSTOMIZATION OPTIONS
+-----------------------------
+
+The tool is designed to be easily extensible. Future versions may include:
+
+1. CONFIGURABLE BLEED REQUIREMENTS
+   - Set minimum bleed amount (e.g., 3mm, 5mm)
+   - Different bleed requirements for different page sizes
+
+2. CUSTOM PAGE SIZE VALIDATION
+   - Define acceptable page sizes (A4, A5, US Letter, etc.)
+   - Flag non-standard sizes
+
+3. COLOR MODE STRICTNESS
+   - Option to allow or flag specific color spaces
+   - Spot color detection
+
+4. CONFIGURATION FILE
+   - External config.ini file for all settings
+   - No need to edit the Python script
+
+5. CUSTOM REPORT TEMPLATES
+   - Customize report format and content
+   - Add company branding
+
+ADDING CUSTOM CHECKS
+---------------------
+
+If you're comfortable with Python, you can add custom checks:
+
+1. Open pdf_preflight.py
+2. Add a new method in the PDFPreflightChecker class:
+
+   def _check_custom_feature(self, pdf_path):
+       """Check for custom requirement"""
+       self.report_lines.append("X. CUSTOM CHECK")
+       self.report_lines.append("-" * 70)
+       
+       # Your custom checking logic here
+       
+       self.report_lines.append("")
+
+3. Add the method call in the analyze_pdf method (around line 31):
+
+   self._check_custom_feature(pdf_path)
+
+4. Save and test
+
+SAMPLE CUSTOM CHECK: Page Count Validation
+-------------------------------------------
+
+Example: Flag documents with odd number of pages (for print booklets)
+
+Add this method to the PDFPreflightChecker class:
+
+    def _check_page_count(self, pdf_path):
+        """Check if page count is suitable for booklet printing"""
+        self.report_lines.append("7. PAGE COUNT (BOOKLET CHECK)")
+        self.report_lines.append("-" * 70)
+        
+        try:
+            with pdfplumber.open(pdf_path) as pdf:
+                num_pages = len(pdf.pages)
+                
+                if num_pages % 2 == 0:
+                    self.report_lines.append(f"Status: ✓ Page count is even ({num_pages} pages)")
+                    self.report_lines.append("   Suitable for booklet printing.")
+                else:
+                    self.report_lines.append(f"Status: ⚠ WARNING: Odd page count ({num_pages} pages)")
+                    self.report_lines.append("   May require blank page for booklet printing.")
+                    
+        except Exception as e:
+            self.report_lines.append(f"Error checking page count: {str(e)}")
+        
+        self.report_lines.append("")
+
+Then add to analyze_pdf method:
+    self._check_page_count(pdf_path)
+
+BATCH PROCESSING (Advanced)
+----------------------------
+
+To analyze multiple PDFs at once, create a new script:
+
+batch_preflight.py:
+-------------------
+import os
+from pdf_preflight import PDFPreflightChecker
+
+folder = r"C:\PDFs\ToCheck"  # Your folder path
+
+checker = PDFPreflightChecker()
+
+for filename in os.listdir(folder):
+    if filename.lower().endswith('.pdf'):
+        pdf_path = os.path.join(folder, filename)
+        print(f"Analyzing: {filename}")
+        checker.analyze_pdf(pdf_path)
+        
+print("Batch processing complete!")
+
+Run: python batch_preflight.py
+
+TECHNICAL DETAILS
+-----------------
+
+Libraries Used:
+- pypdf: PDF structure analysis, metadata, font checking
+- pdfplumber: Page dimensions, detailed content extraction
+- tkinter: GUI file dialog (Windows built-in)
+
+PDF Boxes Explained:
+- MediaBox: Full page size including bleed
+- TrimBox: Final trimmed page size
+- CropBox: Visible area in PDF viewers
+- BleedBox: Area including bleed margin
+
+For questions about advanced customization, consult the Python
+documentation or contact your IT department.
